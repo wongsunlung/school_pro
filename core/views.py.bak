@@ -1,0 +1,59 @@
+from django.shortcuts import render
+from .models import Teacher, TeachingAssignment
+
+def teacher_schedule(request):
+    teachers = Teacher.objects.all().order_by('name')
+    
+    # 若沒帶參數，預設讀取第一位老師，確保一進網頁就有資料
+    selected_teacher_id = request.GET.get('teacher_id')
+    if not selected_teacher_id and teachers.exists():
+        selected_teacher_id = teachers.first().id
+        
+    days_info = [
+        {'num': 1, 'name': '一'}, {'num': 2, 'name': '二'},
+        {'num': 3, 'name': '三'}, {'num': 4, 'name': '四'}, {'num': 5, 'name': '五'}
+    ]
+    periods = list(range(1, 9))
+    schedule_matrix = {p: {d['num']: None for d in days_info} for p in periods}
+    
+    selected_teacher = None
+    if selected_teacher_id:
+        try:
+            selected_teacher = Teacher.objects.get(id=selected_teacher_id)
+            assignments = TeachingAssignment.objects.filter(teacher_id=selected_teacher_id).select_related('course', 'class_c')
+            
+            for assign in assignments:
+                d_num = ((assign.id * 3) % 5) + 1
+                p_num = ((assign.id * 7) % 8) + 1
+                
+                placed = False
+                for step in range(40):
+                    check_p = ((p_num - 1 + step) % 8) + 1
+                    check_d = ((d_num - 1 + (p_num - 1 + step) // 8) % 5) + 1
+                    if schedule_matrix[check_p][check_d] is None:
+                        schedule_matrix[check_p][check_d] = {
+                            'course_name': assign.course.title,
+                            'class_name': assign.class_c.name
+                        }
+                        placed = True
+                        break
+        except (Teacher.DoesNotExist, ValueError):
+            pass
+
+    formatted_table = []
+    for p in periods:
+        row_cells = []
+        for d in days_info:
+            row_cells.append({
+                'day_num': d['num'], 'day_name': d['name'], 'period': p,
+                'data': schedule_matrix[p][d['num']]
+            })
+        formatted_table.append({'period': p, 'cells': row_cells})
+
+    context = {
+        'teachers': teachers,
+        'selected_teacher': selected_teacher,
+        'days_info': days_info,
+        'formatted_table': formatted_table,
+    }
+    return render(request, 'core/schedule.html', context)

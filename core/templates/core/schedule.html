@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智慧學校課表系統</title>
+    <!-- 使用極速輕量化 CDN -->
+    <link href="https://cloudflare.com" rel="stylesheet" />
+    <style>
+        body { background-color: #f4f6f9; font-family: 'Helvetica Neue', Arial, sans-serif; color: #495057; }
+        .main-title { color: #2b4c7e; letter-spacing: 1px; }
+        .schedule-container { max-width: 1200px; margin: 0 auto; }
+        
+        /* 老師選擇框 */
+        .teacher-select-box { max-width: 700px; margin: 0 auto; border-radius: 16px; box-shadow: 0 12px 30px rgba(0,0,0,0.04) !important; border: none; }
+        
+        /* 🚀 【核心微調】將原本偏大的 1.25rem 調小至優雅的 1.1rem，讓 option 裡的老師名字同步一起變小 */
+        .large-select { font-size: 1.1rem !important; padding: 10px 20px !important; border-radius: 12px !important; border-color: #cbd5e1 !important; color: #495057 !important; }
+        
+        /* 提示文字字體比例 */
+        .large-label { font-size: 1.05rem !important; font-weight: 700; }
+
+        /* 按鈕尺寸優化 */
+        .btn-logout-large {
+            height: 44px !important;       
+            padding-left: 25px !important;  
+            padding-right: 25px !important;
+            font-size: 1.05rem !important;
+            font-weight: 700 !important;
+            margin: 0 !important;
+        }
+
+        /* 課表主區塊與精美圓角表格 */
+        .table-wrapper { 
+            max-width: 950px !important; 
+            margin: 0 auto !important; 
+            width: 100% !important;
+        }
+        
+        .custom-table { border-collapse: separate; border-spacing: 0; border-radius: 14px; overflow: hidden; box-shadow: 0 6px 20px rgba(0,0,0,0.05); background: white; width: 100%; }
+        .custom-table thead { background: linear-gradient(135deg, #4f7cac, #2b4c7e); color: white; }
+        .custom-table th, .custom-table td { padding: 18px !important; border: 1px solid #e9ecef !important; text-align: center; vertical-align: middle; }
+        .period-col { background-color: #f8f9fa; font-weight: 600; color: #4f7cac; width: 12%; font-size: 1.05rem; }
+        
+        /* 課片動畫 */
+        .course-card { background: linear-gradient(135deg, #eef5fc, #dcebfa); border-left: 5px solid #4f7cac; border-radius: 8px; padding: 12px; min-height: 75px; transition: all 0.25s ease; }
+        .course-card:hover { transform: translateY(-3px); box-shadow: 0 6px 15px rgba(79, 124, 172, 0.2); }
+        .course-title { color: #1d3557; font-size: 1.05rem; }
+        .class-title { color: #6c757d; font-size: 0.85rem; font-weight: 500; }
+        .empty-cell { color: #dee2e6; font-size: 1.2rem; }
+
+        @media (max-width: 767.98px) {
+            .custom-table, .custom-table tbody, .custom-table tr, .custom-table td { display: block; width: 100% !important; }
+            .custom-table thead { display: none; }
+            .custom-table tr { display: flex !important; flex-wrap: wrap; margin-bottom: 25px; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #dee2e6; background: white; padding: 10px; }
+            .custom-table td.period-col { width: 100% !important; background-color: #2b4c7e !important; color: white !important; text-align: center !important; padding: 10px !important; border-radius: 8px; margin-bottom: 10px; font-size: 1.1rem; }
+            .custom-table td:not(.period-col) { width: 50% !important; padding: 8px !important; border: none !important; position: relative; display: flex; flex-direction: column; justify-content: flex-start; }
+            .custom-table td:not(.period-col)::before { font-weight: 700; color: #4f7cac; font-size: 0.85rem; margin-bottom: 4px; text-align: left; display: block; }
+            .custom-table td:nth-child(2)::before { content: "星期一"; }
+            .custom-table td:nth-child(3)::before { content: "星期二"; }
+            .custom-table td:nth-child(4)::before { content: "星期三"; }
+            .custom-table td:nth-child(5)::before { content: "星期四"; }
+            .custom-table td:nth-child(6)::before { content: "星期五"; }
+            .course-card { text-align: left !important; min-height: 65px; padding: 8px; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container schedule-container py-5">
+    <!-- 頂部大標題 -->
+    <div class="text-center mb-5">
+        <h1 class="main-title fw-bold d-inline-block position-relative pb-2 m-0">
+            🏫 智慧學校課表查詢系統
+            <span class="position-absolute bottom-0 start-50 translate-middle-x bg-primary rounded" style="width: 80px; height: 4px;"></span>
+        </h1>
+    </div>
+
+    <!-- 只有主任 (is_admin) 登入時，才會跑出下拉選單 -->
+    {% if is_admin %}
+        <div class="card border-0 shadow teacher-select-box bg-white mb-5">
+            <div class="card-body p-4">
+                <form method="GET" action="" class="row g-3 align-items-center justify-content-center text-center">
+                    <div class="col-12 col-sm-auto">
+                        <label for="teacher_id" class="form-label m-0 large-label text-secondary">🎯 請選擇授課教師：</label>
+                    </div>
+                    <div class="col-12 col-sm-7">
+                        <!-- 🚀 這裡套用了全新的 1.1rem 大小，讓裡面的 option 文字同步優雅內縮變小 -->
+                        <select name="teacher_id" id="teacher_id" class="form-select large-select border-2" onchange="this.form.submit()">
+                            {% for t in teachers %}
+                                <option value="{{ t.id }}" {% if selected_teacher and t.id == selected_teacher.id %}selected{% endif %}>
+                                    {{ t.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+
+    {% if selected_teacher %}
+        <!-- 狀態控制大外殼 -->
+        <div style="display: flex !important; justify-content: space-between !important; align-items: flex-start !important; max-width: 950px !important; width: 100% !important; margin: 0 auto 40px auto !important;">
+            
+            <!-- 左側狀態標籤 -->
+            <span class="fs-4 fw-bold px-4 bg-white rounded-pill shadow-sm text-primary border border-light d-flex align-items-center" style="height: 44px !important; margin: 0 !important;">
+                📊 當前顯示：{{ selected_teacher.name }} 的一週課表
+            </span>
+            
+            <!-- 右側登出表單 -->
+            <form method="POST" action="{% url 'logout' %}" style="margin: 0 24px 0 0 !important; padding: 0 !important;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-danger rounded-pill fw-bold" style="height: 44px !important; padding: 0 25px !important; font-size: 1.05rem !important; margin: 0 !important;">
+                    🔒 安全登出
+                </button>
+            </form>
+        </div>
+
+        <!-- 唯一的跨平台響應式大表格 -->
+        <div class="table-wrapper">
+            <table class="table custom-table m-0">
+                <thead>
+                    <tr class="fs-5">
+                        <th style="width: 12%;">節次 \ 星期</th>
+                        <th style="width: 17.6%;">星期一</th>
+                        <th style="width: 17.6%;">星期二</th>
+                        <th style="width: 17.6%;">星期三</th>
+                        <th style="width: 17.6%;">星期四</th>
+                        <th style="width: 17.6%;">星期五</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in formatted_table %}
+                        <tr>
+                            <td class="period-col">第 {{ row.period }} 節</td>
+                            {% for cell in row.cells %}
+                                <td>
+                                    {% if cell.data %}
+                                        <div class="course-card d-flex flex-column justify-content-center text-start">
+                                            <div class="fw-bold course-title text-truncate mb-1">{{ cell.data.course_name }}</div>
+                                            <div class="class-title text-truncate">📍 {{ cell.data.class_name }}</div>
+                                        </div>
+                                    {% else %}
+                                        <div class="empty-cell">−</div>
+                                    {% endif %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="alert alert-warning text-center rounded-3 shadow-sm d-flex flex-column align-items-center gap-3" style="max-width: 700px; margin: 0 auto;">
+            <span>您的帳號目前尚未在系統後端綁定教職員資料，暫無課表可供查閱。</span>
+            <form method="POST" action="{% url 'logout' %}" class="m-0">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger fw-bold rounded-pill px-4">🔒 安全登出</button>
+            </form>
+        </div>
+    {% endif %}
+</div>
+
+<script src="https://cloudflare.com"></script>
+</body>
+</html>

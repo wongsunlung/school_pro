@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智慧學校課表系統</title>
+    <!-- 使用極速輕量化 CDN -->
+    <link href="https://cloudflare.com" rel="stylesheet" />
+    <style>
+        /* 莫蘭迪文青風頂級配色 */
+        body { background-color: #f4f6f9; font-family: 'Helvetica Neue', Arial, sans-serif; color: #495057; }
+        .main-title { color: #2b4c7e; letter-spacing: 1px; }
+        .schedule-container { max-width: 1200px; margin: 0 auto; }
+        
+        /* 老師查詢選擇框：加大尺寸、圓角與柔和陰影 */
+        .teacher-select-box { max-width: 700px; margin: 0 auto; border-radius: 16px; box-shadow: 0 12px 30px rgba(0,0,0,0.04) !important; border: none; }
+        .large-select { font-size: 1.25rem !important; padding: 12px 20px !important; border-radius: 12px !important; border-color: #cbd5e1 !important; }
+        .large-label { font-size: 1.3rem !important; font-weight: 700; }
+
+        /* 課表主區塊與精美圓角表格 */
+        .table-wrapper { max-width: 1100px; margin: 0 auto; }
+        .custom-table { border-collapse: separate; border-spacing: 0; border-radius: 14px; overflow: hidden; box-shadow: 0 6px 20px rgba(0,0,0,0.05); background: white; width: 100%; }
+        .custom-table thead { background: linear-gradient(135deg, #4f7cac, #2b4c7e); color: white; }
+        .custom-table th, .custom-table td { padding: 18px !important; border: 1px solid #e9ecef !important; text-align: center; vertical-align: middle; }
+        .period-col { background-color: #f8f9fa; font-weight: 600; color: #4f7cac; width: 12%; font-size: 1.05rem; }
+        
+        /* 莫蘭迪漸層排課卡片與滑鼠懸停微調浮起動畫 */
+        .course-card { 
+            background: linear-gradient(135deg, #eef5fc, #dcebfa); 
+            border-left: 5px solid #4f7cac; 
+            border-radius: 8px; 
+            padding: 12px; 
+            min-height: 75px; 
+            transition: all 0.25s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+        .course-card:hover { 
+            transform: translateY(-3px) scale(1.02); 
+            box-shadow: 0 6px 15px rgba(79, 124, 172, 0.2); 
+            background: linear-gradient(135deg, #dcebfa, #cbe1f8);
+        }
+        .course-title { color: #1d3557; font-size: 1.05rem; }
+        .class-title { color: #6c757d; font-size: 0.85rem; font-weight: 500; }
+        .empty-cell { color: #dee2e6; font-size: 1.2rem; }
+
+        /* 跨平台 RWD 移動端極致優化：自動拆解成雙列小方塊，絕不肥大 */
+        @media (max-width: 767.98px) {
+            .custom-table, .custom-table tbody, .custom-table tr, .custom-table td { display: block; width: 100% !important; }
+            .custom-table thead { display: none; }
+            
+            .custom-table tr { 
+                display: flex !important; 
+                flex-wrap: wrap; 
+                margin-bottom: 25px; 
+                border-radius: 14px; 
+                overflow: hidden; 
+                box-shadow: 0 4px 12px rgba(0,0,0,0.05); 
+                border: 1px solid #dee2e6; 
+                background: white; 
+                padding: 10px;
+            }
+            
+            .custom-table td.period-col { 
+                width: 100% !important; 
+                background-color: #2b4c7e !important; 
+                color: white !important; 
+                text-align: center !important; 
+                padding: 10px !important; 
+                border-radius: 8px;
+                margin-bottom: 10px;
+                font-size: 1.1rem;
+            }
+            
+            .custom-table td:not(.period-col) { 
+                width: 50% !important; 
+                padding: 8px !important; 
+                border: none !important; 
+                position: relative; 
+                display: flex;
+                flex-direction: column;
+                justify-content: flex-start;
+            }
+            
+            .custom-table td:not(.period-col)::before { 
+                font-weight: 700; 
+                color: #4f7cac; 
+                font-size: 0.85rem; 
+                margin-bottom: 4px;
+                text-align: left;
+                display: block;
+            }
+            .custom-table td:nth-child(2)::before { content: "星期一"; }
+            .custom-table td:nth-child(3)::before { content: "星期二"; }
+            .custom-table td:nth-child(4)::before { content: "星期三"; }
+            .custom-table td:nth-child(5)::before { content: "星期四"; }
+            .custom-table td:nth-child(6)::before { content: "星期五"; }
+            
+            .course-card { text-align: left !important; min-height: 65px; padding: 8px; width: 100%; }
+            .course-title { font-size: 0.95rem; }
+            .class-title { font-size: 0.8rem; }
+            .empty-cell { text-align: left; padding-left: 5px; color: #e2e8f0; font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container schedule-container py-5">
+    <!-- 頂部大標題（居中） -->
+    <div class="text-center mb-5">
+        <h1 class="main-title fw-bold d-inline-block position-relative pb-2 m-0">
+            🏫 智慧學校課表查詢系統
+            <span class="position-absolute bottom-0 start-50 translate-middle-x bg-primary rounded" style="width: 80px; height: 4px;"></span>
+        </h1>
+    </div>
+
+    <!-- 老師選擇框 -->
+    <div class="card border-0 shadow teacher-select-box bg-white mb-5">
+        <div class="card-body p-4">
+            <form method="GET" action="" class="row g-3 align-items-center justify-content-center text-center">
+                <div class="col-12 col-sm-auto">
+                    <label for="teacher_id" class="form-label m-0 large-label text-secondary">🎯 請選擇授課教師：</label>
+                </div>
+                <div class="col-12 col-sm-7">
+                    <select name="teacher_id" id="teacher_id" class="form-select large-select border-2" onchange="this.form.submit()">
+                        {% for t in teachers %}
+                            <option value="{{ t.id }}" {% if selected_teacher and t.id == selected_teacher.id %}selected{% endif %}>
+                                {{ t.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if selected_teacher %}
+        <!-- 當前課表狀態標籤（居中） -->
+        <div class="text-center mb-4">
+            <span class="fs-4 fw-bold px-4 py-2 bg-white rounded-pill shadow-sm text-primary border border-light d-inline-block">
+                📊 當前課表：{{ selected_teacher.name }}
+            </span>
+        </div>
+
+        <!-- 唯一的跨平台響應式大表格（居中） -->
+        <div class="table-wrapper">
+            <table class="table custom-table m-0">
+                <thead>
+                    <tr class="fs-5">
+                        <th style="width: 12%;">節次 \ 星期</th>
+                        <th style="width: 17.6%;">星期一</th>
+                        <th style="width: 17.6%;">星期二</th>
+                        <th style="width: 17.6%;">星期三</th>
+                        <th style="width: 17.6%;">星期四</th>
+                        <th style="width: 17.6%;">星期五</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in formatted_table %}
+                        <tr>
+                            <td class="period-col">第 {{ row.period }} 節</td>
+                            {% for cell in row.cells %}
+                                <td>
+                                    <!-- 🚀 乾淨俐落的純粹語法，保證穩定不報錯 -->
+                                    {% if cell.data %}
+                                        <div class="course-card d-flex flex-column justify-content-center text-start">
+                                            <div class="fw-bold course-title text-truncate mb-1">{{ cell.data.course_name }}</div>
+                                            <div class="class-title text-truncate">📍 {{ cell.data.class_name }}</div>
+                                        </div>
+                                    {% else %}
+                                        <div class="empty-cell">−</div>
+                                    {% endif %}
+                                </td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="alert alert-warning text-center rounded-3 shadow-sm" style="max-width: 700px; margin: 0 auto;">
+            資料庫中目前沒有教師資料。
+        </div>
+    {% endif %}
+</div>
+
+<!-- 引入 Bootstrap 5 JS Bundle -->
+<script src="https://cloudflare.com"></script>
+</body>
+</html>

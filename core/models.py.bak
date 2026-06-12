@@ -1,0 +1,30 @@
+from django.db import models
+
+# Create your models here.
+
+class Teacher(models.Model):
+    name = models.CharField(max_length=100, unique=True, verbose_name="老師姓名")
+    def __str__(self):
+        return self.name
+
+class ClassName(models.Model):
+    name = models.CharField(max_length=100, unique=True, verbose_name="班級名稱")
+    def __str__(self):
+        return self.name
+
+class Course(models.Model):
+    title = models.CharField(max_length=100, unique=True, verbose_name="課程名稱")
+    def __str__(self):
+        return self.title
+
+class TeachingAssignment(models.Model):
+    """多對多中介關係表：精準綁定 老師-班級-課程 的三方關係"""
+    teacher = models.ForeignKey(Teacher, on_delete=models.CASCADE)
+    class_c = models.ForeignKey(ClassName, on_delete=models.CASCADE) # 使用 class_c 避開關鍵字
+    course  = models.ForeignKey(Course, on_delete=models.CASCADE)
+
+    class Meta:
+        unique_together = ('teacher', 'class_c', 'course') # 防止重複排課的約束
+
+    def __str__(self):
+        return f"{self.teacher.name} -> {self.class_c.name} ({self.course.title})"

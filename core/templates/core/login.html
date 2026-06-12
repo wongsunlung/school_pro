@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智慧學校課表系統 - 帳號登入</title>
+    <link href="https://cloudflare.com" rel="stylesheet" />
+    <style>
+        body { background-color: #f4f6f9; font-family: 'Helvetica Neue', Arial, sans-serif; }
+        .login-container { max-width: 400px; margin: 120px auto 0 auto; }
+        .card-custom { border: none; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); }
+        
+        /* 淺色高對比按鈕 */
+        .btn-custom-light { 
+            background: linear-gradient(135deg, #eef5fc, #dcebfa) !important; 
+            border: 1px solid #b9d5f3 !important;                            
+            color: #1d3557 !important;                                       
+            font-weight: 700 !important;
+            transition: all 0.2s ease !important;
+        }
+        .btn-custom-light:hover { 
+            background: linear-gradient(135deg, #dcebfa, #cbe1f8) !important; 
+            border-color: #9cbfe6 !important;
+            color: #0f1c2e !important;                                       
+        }
+        
+        /* 🚀 【核心縮進修正】雙框等寬、高度死鎖，並加大左側 padding 讓 placeholder 自動右移縮進 */
+        .custom-input {
+            width: 100% !important;       
+            height: 44px !important;       
+            font-size: 1rem !important;    
+            border-radius: 8px !important;
+            border: 2px solid #cbd5e1 !important;
+            box-sizing: border-box !important; 
+            padding-left: 14px !important;  /* 🚀 關鍵：加大左側內部襯墊，強制框內提示字與打字起點一起向右縮進 */
+        }
+        .spacing-block {
+            width: 100% !important;
+            margin-bottom: 20px !important; 
+        }
+
+        /* 標籤字體大小不變，位置向右縮進 14 像素以求與框內對齊 */
+        .custom-label {
+            display: block;
+            font-weight: 700;
+            color: #495057 !important;      
+            font-size: 1rem !important;     
+            margin-bottom: 8px !important;  
+            padding-left: 14px !important;   /* 🚀 修正：將上方的字體縮進也同步改為 14 像素，與框內文字垂直切齊 */
+        }
+    </style>
+</head>
+<body>
+
+<div class="container login-container">
+    <!-- 標題留白 -->
+    <div class="text-center" style="margin-bottom: 35px;"> 
+        <h2 class="text-primary fw-bold" style="color: #2b4c7e !important;">🏫 智慧學校課表系統</h2>
+        <p class="text-muted mt-2 small">請輸入您的教職員帳號密碼以查閱課表</p>
+    </div>
+
+    <div class="card card-custom p-4 bg-white">
+        <form method="POST" action="" class="w-100">
+            {% csrf_token %}
+            
+            {% if form.errors %}
+                <div class="alert alert-danger p-2 rounded-3 small text-center mb-3 w-100" role="alert">
+                    ❌ 帳號或密碼輸入錯誤，請重新確認！
+                </div>
+            {% endif %}
+
+            <!-- 帳號區塊 -->
+            <div class="spacing-block"> 
+                <label for="id_username" class="custom-label">使用者帳號</label>
+                <input type="text" name="username" id="id_username" class="form-control custom-input" placeholder="請輸入登入帳號" required autofocus />
+            </div>
+
+            <!-- 密碼區塊 -->
+            <div class="w-100" style="margin-bottom: 24px;"> 
+                <label for="id_password" class="custom-label">登入密碼</label>
+                <input type="password" name="password" id="id_password" class="form-control custom-input" placeholder="請輸入密碼" required />
+            </div>
+
+            <!-- 驗證登入按鈕 -->
+            <button type="submit" class="btn btn-custom-light btn-lg w-100 shadow-sm" style="height: 44px; font-size: 1rem;">
+                驗證身分並登入
+            </button>
+        </form>
+    </div>
+</div>
+
+<script src="https://cloudflare.com"></script>
+</body>
+</html>

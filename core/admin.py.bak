@@ -1,0 +1,13 @@
+from django.contrib import admin
+
+# Register your models here.
+from .models import Teacher, ClassName, Course, TeachingAssignment
+
+admin.site.register(Teacher)
+admin.site.register(ClassName)
+admin.site.register(Course)
+
+@admin.register(TeachingAssignment)
+class TeachingAssignmentAdmin(admin.ModelAdmin):
+    list_display = ('teacher', 'class_c', 'course') # 後台列表要顯示的欄位
+    list_filter = ('teacher', 'class_c')           # 提供右側篩選器

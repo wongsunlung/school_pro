@@ -1,0 +1,36 @@
+import os
+import django
+import pandas as pd
+
+# ==========================================
+# 動作一：一樣先啟動 Django 外掛環境
+# ==========================================
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'school_project.settings')
+django.setup()
+
+from core.models import TeachingAssignment
+
+def export_timetable():
+    print("⏳ 正在從 PostgreSQL 撈取排課資料...")
+    
+    # 1. 透過 ORM，把資料庫裡「所有」的排課紀錄一次抓出來
+    # assignments = TeachingAssignment.objects.all()
+    assignments = TeachingAssignment.objects.select_related('teacher', 'class_c', 'course').all()
+
+    # 2. 準備一個空袋子 (List)，把物件拆解成我們想要的文字格式
+    export_data = []
+    for a in assignments:
+        export_data.append({
+            "老師姓名": a.teacher.name,    # 透過外鍵，直接跨表抓名字
+            "任教班級": a.class_c.name,    # 透過外鍵，直接跨表抓班級
+            "教授課程": a.course.title     # 透過外鍵，直接跨表抓課程
+        })
+
+    # 3. 呼叫 Pandas 魔法：把 List 變成表格，再存成 Excel
+    df = pd.DataFrame(export_data)
+    df.to_excel("exported_timetable.xlsx", index=False)
+    
+    print("✅ 成功！最新的課表已匯出為 exported_timetable.xlsx！")
+
+if __name__ == "__main__":
+    export_timetable()
